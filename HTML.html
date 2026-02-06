@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasar Kranggan - Input Harga Harian</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .date-section {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .date-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 50px;
+            backdrop-filter: blur(10px);
+        }
+
+        .tab {
+            background: transparent;
+            border: none;
+            padding: 12px 24px;
+            color: white;
+            cursor: pointer;
+            border-radius: 25px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+        }
+
+        .section {
+            display: none;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .price-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .price-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .price-card:hover {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .price-card.changed {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+
+        .price-card.unchanged {
+            border-left-color: #6c757d;
+            opacity: 0.8;
+        }
+
+        .price-card h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            text-transform: uppercase;
+        }
+
+        .price-card .komoditas {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .price-card .detail {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .price-card .pedagang {
+            font-size: 0.85em;
+            color: #888;
+            margin-bottom: 10px;
+            font-style: italic;
+        }
+
+        .price-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 8px;
+        }
+
+        .price-old {
+            color: #dc3545;
+            text-decoration: line-through;
+            font-size: 0.9em;
+        }
+
+        .price-new {
+            color: #28a745;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .price-same {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+
+        .change-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: bold;
+        }
+
+        .indicator-changed {
+            background: #28a745;
+            color: white;
+        }
+
+        .indicator-same {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .event-section {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .event-section h3 {
+            color: #856404;
+            margin-bottom: 15px;
+        }
+
+        .image-upload {
+            background: #e7f3ff;
+            border: 2px dashed #4facfe;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .image-upload:hover {
+            background: #d0e8ff;
+            border-color: #667eea;
+        }
+
+        .image-preview {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .image-item {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+
+        .image-item .remove-img {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 0.9em;
+        }
+
+        .data-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+        }
+
+        .data-table td {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .data-table tr:hover {
+            background: #f5f5f5;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+
+        .badge-beras {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-daging {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .badge-telur {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge-sayur {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .badge-minyak {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            display: none;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .summary-card h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .summary-card p {
+            opacity: 0.9;
+        }
+
+        .filter-section {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: end;
+        }
+
+        .stats-bar {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .highlight-changed {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #ffc107;
+        }
+
+        @media (max-width: 768px) {
+            .price-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .price-comparison {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>🏪 Pasar Kranggan</h1>
+            <p>Sistem Input Harga Komoditas Harian - Hanya Ubah Yang Berbeda</p>
+        </header>
+
+        <!-- Date Selection -->
+        <div class="date-section">
+            <h3 style="margin-bottom: 15px; color: #667eea;">📅 Pilih Tanggal Input</h3>
+            <div class="date-grid">
+                <div class="form-group">
+                    <label>Tahun</label>
+                    <select id="tahun" onchange="loadPreviousPrices()">
+                        <option value="2025">2025</option>
+                        <option value="2026" selected>2026</option>
+                        <option value="2027">2027</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Bulan</label>
+                    <select id="bulan" onchange="loadPreviousPrices()">
+                        <option value="1">Januari</option>
+                        <option value="2" selected>Februari</option>
+                        <option value="3">Maret</option>
+                        <option value="4">April</option>
+                        <option value="5">Mei</option>
+                        <option value="6">Juni</option>
+                        <option value="7">Juli</option>
+                        <option value="8">Agustus</option>
+                        <option value="9">September</option>
+                        <option value="10">Oktober</option>
+                        <option value="11">November</option>
+                        <option value="12">Desember</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Hari</label>
+                    <select id="hari" onchange="loadPreviousPrices()">
+                        ${Array.from({length: 31}, (_, i) => `<option value="${String(i+1).padStart(2, '0')}" ${i+1===2
+                            ? 'selected' : '' }>${i+1}</option>`).join('')}
+                    </select>
+                </div>
+            </div>
+
+            <div class="highlight-changed">
+                <strong>💡 Tips:</strong> Harga otomatis terisi dari data kemarin.
+                <strong>Hanya ubah harga yang berbeda saja!</strong>
+                Yang tidak diubah akan tetap menggunakan harga sebelumnya.
+            </div>
+
+            <button onclick="loadPreviousPrices()" class="btn btn-primary">🔄 Muat Harga Kemarin</button>
+            <button onclick="showOnlyChanged()" class="btn btn-info">👁️ Tampilkan Hanya Yang Berubah</button>
+            <button onclick="showAll()" class="btn btn-secondary">📋 Tampilkan Semua</button>
+            <button onclick="clearAll()" class="btn btn-warning">🗑️ Bersihkan Semua</button>
+        </div>
+
+        <!-- Stats Bar -->
+        <div class="stats-bar" id="statsBar" style="display: none;">
+            <div class="stat-item">
+                <div class="stat-value" id="statTotal">0</div>
+                <div class="stat-label">Total Komoditas</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="statChanged">0</div>
+                <div class="stat-label">Akan Diubah</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="statSame">0</div>
+                <div class="stat-label">Tetap Sama</div>
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="summary-cards">
+            <div class="summary-card">
+                <h3 id="totalKomoditas">0</h3>
+                <p>Total Data Tersimpan</p>
+            </div>
+            <div class="summary-card">
+                <h3 id="totalPedagang">0</h3>
+                <p>Total Pedagang</p>
+            </div>
+            <div class="summary-card">
+                <h3 id="avgHarga">Rp 0</h3>
+                <p>Rata-rata Harga</p>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('input')">📝 Input Harga</button>
+            <button class="tab" onclick="showTab('kejadian')">📸 Kejadian Khusus</button>
+            <button class="tab" onclick="showTab('riwayat')">📊 Riwayat</button>
+        </div>
+
+        <!-- Input Section -->
+        <div id="input" class="section active">
+            <h2 class="section-title">📝 Input Harga Hari Ini</h2>
+
+            <div class="filter-section">
+                <div style="flex: 1; min-width: 200px;">
+                    <label>Filter Komoditas:</label>
+                    <select id="filterKomoditas" onchange="filterCards()">
+                        <option value="">Semua Komoditas</option>
+                        <option value="BERAS">Beras</option>
+                        <option value="DAGING AYAM RAS">Daging Ayam</option>
+                        <option value="DAGING SAPI">Daging Sapi</option>
+                        <option value="TELUR AYAM RAS">Telur Ayam</option>
+                        <option value="BAWANG MERAH">Bawang Merah</option>
+                        <option value="BAWANG PUTIH">Bawang Putih</option>
+                        <option value="CABAI MERAH">Cabai Merah</option>
+                        <option value="CABAI RAWIT">Cabai Rawit</option>
+                        <option value="MINYAK GORENG">Minyak Goreng</option>
+                        <option value="GULA PASIR">Gula Pasir</option>
+                    </select>
+                </div>
+                <div>
+                    <label>&nbsp;</label>
+                    <button onclick="copyAllFromYesterday()" class="btn btn-info">📋 Salin Semua Dari Kemarin</button>
+                </div>
+            </div>
+
+            <div id="priceCards" class="price-grid">
+                <!-- Cards will be generated here -->
+            </div>
+
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; margin-top: 20px;">
+                <h4 style="margin-bottom: 15px;">📊 Ringkasan Perubahan:</h4>
+                <div id="changeSummary">
+                    <p>Belum ada perubahan harga. Semua akan menggunakan harga kemarin.</p>
+                </div>
+            </div>
+
+            <button onclick="saveAllPrices()" class="btn btn-success" style="margin-top: 20px;">
+                💾 Simpan Perubahan (Hanya Yang Diubah)
+            </button>
+        </div>
+
+        <!-- Kejadian Section -->
+        <div id="kejadian" class="section">
+            <h2 class="section-title">📸 Catatan Kejadian Khusus</h2>
+
+            <div class="event-section">
+                <h3>📝 Detail Kejadian</h3>
+                <div class="form-group">
+                    <label>Jenis Kejadian</label>
+                    <select id="jenisKejadian">
+                        <option value="Kenaikan Harga Drastis">Kenaikan Harga Drastis</option>
+                        <option value="Penurunan Harga Drastis">Penurunan Harga Drastis</option>
+                        <option value="Kelangkaan Barang">Kelangkaan Barang</option>
+                        <option value="Barang Melimpah">Barang Melimpah</option>
+                        <option value="Cuaca Ekstrem">Cuaca Ekstrem</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Komoditas Terkait</label>
+                    <select id="komoditasKejadian">
+                        <option value="">Pilih Komoditas</option>
+                        <option>Beras</option>
+                        <option>Daging Ayam</option>
+                        <option>Daging Sapi</option>
+                        <option>Telur Ayam</option>
+                        <option>Bawang Merah</option>
+                        <option>Bawang Putih</option>
+                        <option>Cabai Merah</option>
+                        <option>Cabai Rawit</option>
+                        <option>Minyak Goreng</option>
+                        <option>Gula Pasir</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Deskripsi Kejadian</label>
+                    <textarea id="deskripsiKejadian" rows="4"
+                        placeholder="Jelaskan kejadian yang terjadi..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Dampak ke Harga</label>
+                    <input type="text" id="dampakHarga" placeholder="Contoh: Naik 20%, Turun Rp 5.000, dll">
+                </div>
+            </div>
+
+            <div class="image-upload" onclick="document.getElementById('imageInput').click()">
+                <h3>📷 Upload Gambar</h3>
+                <p>Klik atau drag gambar ke sini</p>
+                <input type="file" id="imageInput" accept="image/*" multiple style="display: none;"
+                    onchange="handleImages(event)">
+            </div>
+
+            <div id="imagePreview" class="image-preview"></div>
+
+            <button onclick="saveEvent()" class="btn btn-success">💾 Simpan Kejadian</button>
+
+            <h3 style="margin-top: 30px; margin-bottom: 15px;">📋 Daftar Kejadian</h3>
+            <div id="eventsList"></div>
+        </div>
+
+        <!-- Riwayat Section -->
+        <div id="riwayat" class="section">
+            <h2 class="section-title">📊 Riwayat Input Harga</h2>
+
+            <div style="overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>Komoditas</th>
+                            <th>Kualitas</th>
+                            <th>Merk</th>
+                            <th>Pedagang</th>
+                            <th>Harga Lama</th>
+                            <th>Harga Baru</th>
+                            <th>Perubahan</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="riwayatTable">
+                        <tr>
+                            <td colspan="9" style="text-align: center; padding: 30px; color: #999;">
+                                Belum ada data tersimpan
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top: 30px; text-align: center;">
+                <button onclick="exportToExcel()" class="btn btn-success">📥 Download Excel</button>
+                <button onclick="exportEventsToExcel()" class="btn btn-info">📥 Download Kejadian (Excel)</button>
+                <button onclick="exportComparisonExcel()" class="btn btn-warning">📥 Download Perbandingan
+                    Harga</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // Data struktur dari file Excel
+        const komoditasData = [
+            { kode: '101001', nama: 'BERAS', kualitas: 'Beras Kualitas Medium I', merk: 'C4', pedagang: 'Ibu Novi' },
+            { kode: '101001', nama: 'BERAS', kualitas: 'Beras Kualitas Medium II', merk: 'C4', pedagang: 'Ibu Novi' },
+            { kode: '101001', nama: 'BERAS', kualitas: 'Beras Kualitas Super I', merk: 'Rojolele', pedagang: 'Ibu Novi' },
+            { kode: '101001', nama: 'BERAS', kualitas: 'Beras Kualitas Super II', merk: 'Mentik', pedagang: 'Ibu Novi' },
+            { kode: '101001', nama: 'BERAS', kualitas: 'Beras Kualitas Bawah I', merk: 'Gilingan', pedagang: 'Ibu Novi' },
+            { kode: '101001', nama: 'BERAS', kualitas: 'Beras Kualitas Bawah II', merk: 'No Merk', pedagang: 'Ibu Novi' },
+            { kode: '102009', nama: 'DAGING AYAM RAS', kualitas: 'Segar', merk: 'No Merk', pedagang: 'Ibu Ika Puspita' },
+            { kode: '102016', nama: 'DAGING SAPI', kualitas: 'Kualitas 1', merk: 'Bistik', pedagang: 'Ibu Hj. Asmudi' },
+            { kode: '102016', nama: 'DAGING SAPI', kualitas: 'Kualitas 2', merk: 'Has', pedagang: 'Ibu Hj. Asmudi' },
+            { kode: '105015', nama: 'TELUR AYAM RAS', kualitas: 'Segar', merk: 'No Merk', pedagang: 'Ibu Novi' },
+            { kode: '109003', nama: 'BAWANG MERAH', kualitas: 'Ukuran Sedang', merk: 'No Merk', pedagang: 'Ibu Paiyem' },
+            { kode: '109004', nama: 'BAWANG PUTIH', kualitas: 'Ukuran Sedang', merk: 'No Merk', pedagang: 'Ibu Paiyem' },
+            { kode: '109029', nama: 'CABAI MERAH', kualitas: 'Besar - Segar', merk: 'TM', pedagang: 'Ibu Hj. Hadi Suparto' },
+            { kode: '109029', nama: 'CABAI MERAH', kualitas: 'Keriting - Segar', merk: 'No Merk', pedagang: 'Ibu Hj. Hadi Suparto' },
+            { kode: '109030', nama: 'CABAI RAWIT', kualitas: 'Hijau - Segar', merk: 'No Merk', pedagang: 'Ibu Hj. Hadi Suparto' },
+            { kode: '109030', nama: 'CABAI RAWIT', kualitas: 'Merah - Segar', merk: 'No Merk', pedagang: 'Ibu Hj. Hadi Suparto' },
+            { kode: '110004', nama: 'MINYAK GORENG', kualitas: 'Curah', merk: 'No Merk', pedagang: 'Ibu Wastuti' },
+            { kode: '110004', nama: 'MINYAK GORENG', kualitas: 'Kemasan Bermerk 1', merk: 'Bimoli', pedagang: 'Ibu Wastuti' },
+            { kode: '110004', nama: 'MINYAK GORENG', kualitas: 'Kemasan Bermerk 2', merk: 'Sania', pedagang: 'Ibu Wastuti' },
+            { kode: '202006', nama: 'GULA PASIR', kualitas: 'Lokal', merk: 'No Merk', pedagang: 'Ibu Sulis' },
+            { kode: '202006', nama: 'GULA PASIR', kualitas: 'Kualitas Premium', merk: 'Gulaku', pedagang: 'Ibu Sulis' }
+        ];
+
+        // State
+        let currentPrices = {}; // Harga yang diinput hari ini
+        let previousPrices = {}; // Harga dari kemarin
+        let priceChanges = {}; // Track perubahan: true jika diubah, false jika sama
+        let savedData = JSON.parse(localStorage.getItem('pasarData')) || [];
+        let events = JSON.parse(localStorage.getItem('pasarEvents')) || [];
+        let uploadedImages = [];
+        let showOnlyChanges = false;
+
+        // Initialize
+        window.onload = function () {
+            generateCards();
+            loadPreviousPrices();
+            updateSummary();
+            renderRiwayat();
+            renderEvents();
+        };
+
+        // Get yesterday's date
+        function getYesterday() {
+            const tahun = parseInt(document.getElementById('tahun').value);
+            const bulan = parseInt(document.getElementById('bulan').value);
+            const hari = parseInt(document.getElementById('hari').value);
+
+            const date = new Date(tahun, bulan - 1, hari);
+            date.setDate(date.getDate() - 1);
+
+            return {
+                tahun: date.getFullYear(),
+                bulan: String(date.getMonth() + 1).padStart(2, '0'),
+                hari: String(date.getDate()).padStart(2, '0')
+            };
+        }
+
+        // Load previous prices
+        function loadPreviousPrices() {
+            const yesterday = getYesterday();
+            const yesterdayKey = `${yesterday.tahun}-${yesterday.bulan}-${yesterday.hari}`;
+
+            // Find data from yesterday
+            const yesterdayData = savedData.filter(d => d.tanggal === yesterdayKey);
+
+            previousPrices = {};
+            yesterdayData.forEach(d => {
+                const key = `${d.kode}-${d.kualitas}-${d.pedagang}`;
+                previousPrices[key] = d.harga;
+            });
+
+            // Reset current changes
+            priceChanges = {};
+            currentPrices = {};
+
+            generateCards();
+            updateChangeSummary();
+            showNotification(`Harga kemarin (${yesterdayKey}) dimuat. ${yesterdayData.length} data ditemukan.`);
+        }
+
+        // Generate price cards
+        function generateCards(filter = '') {
+            const container = document.getElementById('priceCards');
+            container.innerHTML = '';
+
+            const filtered = filter
+                ? komoditasData.filter(k => k.nama.includes(filter))
+                : komoditasData;
+
+            let changedCount = 0;
+            let sameCount = 0;
+
+            filtered.forEach((item, index) => {
+                const key = `${item.kode}-${item.kualitas}-${item.pedagang}`;
+                const oldPrice = previousPrices[key] || '';
+                const newPrice = currentPrices[index] !== undefined ? currentPrices[index] : oldPrice;
+                const isChanged = priceChanges[index] === true;
+
+                if (isChanged) changedCount++;
+                else if (oldPrice) sameCount++;
+
+                // Skip if only showing changes and this hasn't changed
+                if (showOnlyChanges && !isChanged) return;
+
+                const card = document.createElement('div');
+                card.className = `price-card ${isChanged ? 'changed' : (oldPrice ? 'unchanged' : '')}`;
+                card.id = `card-${index}`;
+
+                card.innerHTML = `
+                    ${isChanged ? '<span class="change-indicator indicator-changed">DIUBAH</span>' :
+                        (oldPrice ? '<span class="change-indicator indicator-same">SAMPAI</span>' : '')}
+                    <h4>${item.kode}</h4>
+                    <div class="komoditas">${item.nama}</div>
+                    <div class="detail">${item.kualitas} | Merk: ${item.merk}</div>
+                    <div class="pedagang">👤 ${item.pedagang}</div>
+                    
+                    <div class="price-comparison">
+                        <div>
+                            <small style="color: #666;">Harga Kemarin:</small>
+                            <div class="price-old">Rp ${oldPrice ? oldPrice.toLocaleString() : '-'}</div>
+                        </div>
+                        <div>
+                            <small style="color: #666;">Harga Hari Ini:</small>
+                            <input type="number" 
+                                   id="price_${index}" 
+                                   placeholder="0" 
+                                   value="${newPrice || ''}"
+                                   onchange="handlePriceChange(${index}, this.value, ${oldPrice || 0})"
+                                   style="width: 100%; padding: 8px; margin-top: 5px;">
+                        </div>
+                    </div>
+                    
+                    ${isChanged ? `
+                        <div style="margin-top: 10px; padding: 8px; background: rgba(40, 167, 69, 0.1); border-radius: 5px; font-size: 0.85em; color: #28a745;">
+                            ✓ Akan disimpan dengan harga baru
+                        </div>
+                    ` : (oldPrice ? `
+                        <div style="margin-top: 10px; padding: 8px; background: rgba(108, 117, 125, 0.1); border-radius: 5px; font-size: 0.85em; color: #6c757d;">
+                            → Menggunakan harga kemarin (tidak perlu diubah)
+                        </div>
+                    ` : '')}
+                `;
+                container.appendChild(card);
+            });
+
+            // Update stats
+            document.getElementById('statTotal').textContent = filtered.length;
+            document.getElementById('statChanged').textContent = changedCount;
+            document.getElementById('statSame').textContent = sameCount;
+            document.getElementById('statsBar').style.display = 'flex';
+        }
+
+        function handlePriceChange(index, newValue, oldPrice) {
+            const numValue = parseInt(newValue) || 0;
+            currentPrices[index] = numValue;
+
+            // Mark as changed if different from old price or if no old price
+            if (numValue !== oldPrice || !oldPrice) {
+                priceChanges[index] = true;
+            } else {
+                priceChanges[index] = false;
+            }
+
+            generateCards(document.getElementById('filterKomoditas').value);
+            updateChangeSummary();
+        }
+
+        function updateChangeSummary() {
+            const changed = Object.keys(priceChanges).filter(k => priceChanges[k]).length;
+            const total = komoditasData.length;
+            const usingYesterday = total - changed;
+
+            const summary = document.getElementById('changeSummary');
+            if (changed === 0) {
+                summary.innerHTML = `
+                    <p>📋 <strong>Semua komoditas</strong> akan menggunakan harga kemarin.</p>
+                    <p style="color: #666; margin-top: 5px;">Ubah harga pada item yang berbeda saja.</p>
+                `;
+            } else {
+                summary.innerHTML = `
+                    <p>✏️ <strong>${changed} komoditas</strong> akan diupdate dengan harga baru</p>
+                    <p>📋 <strong>${usingYesterday} komoditas</strong> tetap menggunakan harga kemarin</p>
+                    <p style="color: #28a745; margin-top: 10px; font-weight: bold;">
+                        Total yang akan disimpan: ${total} data
+                    </p>
+                `;
+            }
+        }
+
+        function showOnlyChanged() {
+            showOnlyChanges = true;
+            generateCards(document.getElementById('filterKomoditas').value);
+            showNotification('Menampilkan hanya komoditas yang diubah');
+        }
+
+        function showAll() {
+            showOnlyChanges = false;
+            generateCards(document.getElementById('filterKomoditas').value);
+            showNotification('Menampilkan semua komoditas');
+        }
+
+        function copyAllFromYesterday() {
+            komoditasData.forEach((item, index) => {
+                const key = `${item.kode}-${item.kualitas}-${item.pedagang}`;
+                if (previousPrices[key] && !currentPrices[index]) {
+                    currentPrices[index] = previousPrices[key];
+                    priceChanges[index] = false; // Explicitly mark as not changed (copy from yesterday)
+                }
+            });
+            generateCards(document.getElementById('filterKomoditas').value);
+            updateChangeSummary();
+            showNotification('Semua harga kemarin disalin! Silakan ubah yang perlu diubah.');
+        }
+
+        function filterCards() {
+            const filter = document.getElementById('filterKomoditas').value;
+            generateCards(filter);
+        }
+
+        // Tab navigation
+        function showTab(tabName) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Save all prices
+        function saveAllPrices() {
+            const tahun = document.getElementById('tahun').value;
+            const bulan = document.getElementById('bulan').value;
+            const hari = document.getElementById('hari').value;
+            const tanggal = `${tahun}-${bulan.padStart(2, '0')}-${hari}`;
+
+            let countNew = 0;
+            let countCopied = 0;
+
+            komoditasData.forEach((item, index) => {
+                const key = `${item.kode}-${item.kualitas}-${item.pedagang}`;
+                let harga;
+                let isNewPrice = false;
+
+                // If user explicitly changed this price
+                if (priceChanges[index] === true) {
+                    harga = currentPrices[index];
+                    isNewPrice = true;
+                    countNew++;
+                }
+                // If there's a previous price, use it
+                else if (previousPrices[key]) {
+                    harga = previousPrices[key];
+                    countCopied++;
+                }
+                // If user input a price but didn't change it (same as yesterday)
+                else if (currentPrices[index]) {
+                    harga = currentPrices[index];
+                    countCopied++;
+                }
+                // Skip if no price available
+                else {
+                    return;
+                }
+
+                // Remove old data for this item on this date if exists
+                savedData = savedData.filter(d =>
+                    !(d.tanggal === tanggal &&
+                        d.kode === item.kode &&
+                        d.kualitas === item.kualitas &&
+                        d.pedagang === item.pedagang)
+                );
+
+                // Add new data
+                savedData.push({
+                    id: Date.now() + index,
+                    tanggal: tanggal,
+                    tahun: tahun,
+                    bulan: bulan,
+                    hari: hari,
+                    kode: item.kode,
+                    komoditas: item.nama,
+                    kualitas: item.kualitas,
+                    merk: item.merk,
+                    pedagang: item.pedagang,
+                    harga: harga,
+                    hargaLama: previousPrices[key] || null,
+                    isChanged: isNewPrice
+                });
+            });
+
+            localStorage.setItem('pasarData', JSON.stringify(savedData));
+
+            // Reset for next input
+            currentPrices = {};
+            priceChanges = {};
+
+            loadPreviousPrices(); // Reload for next day
+            renderRiwayat();
+            updateSummary();
+
+            showNotification(`✓ ${countNew} harga diubah, ${countCopied} harga tetap (dari kemarin). Total ${countNew + countCopied} data disimpan!`);
+        }
+
+        // Image handling
+        function handleImages(event) {
+            const files = event.target.files;
+            for (let file of files) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    uploadedImages.push(e.target.result);
+                    renderImages();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function renderImages() {
+            const container = document.getElementById('imagePreview');
+            container.innerHTML = uploadedImages.map((img, i) => `
+                <div class="image-item">
+                    <img src="${img}" alt="Uploaded">
+                    <button class="remove-img" onclick="removeImage(${i})">×</button>
+                </div>
+            `).join('');
+        }
+
+        function removeImage(index) {
+            uploadedImages.splice(index, 1);
+            renderImages();
+        }
+
+        // Save event
+        function saveEvent() {
+            const tahun = document.getElementById('tahun').value;
+            const bulan = document.getElementById('bulan').value;
+            const hari = document.getElementById('hari').value;
+
+            const eventData = {
+                id: Date.now(),
+                tanggal: `${tahun}-${bulan.padStart(2, '0')}-${hari}`,
+                jenis: document.getElementById('jenisKejadian').value,
+                komoditas: document.getElementById('komoditasKejadian').value,
+                deskripsi: document.getElementById('deskripsiKejadian').value,
+                dampak: document.getElementById('dampakHarga').value,
+                gambar: uploadedImages
+            };
+
+            events.push(eventData);
+            localStorage.setItem('pasarEvents', JSON.stringify(events));
+
+            document.getElementById('deskripsiKejadian').value = '';
+            document.getElementById('dampakHarga').value = '';
+            uploadedImages = [];
+            renderImages();
+            renderEvents();
+
+            showNotification('Kejadian berhasil disimpan!');
+        }
+
+        function renderEvents() {
+            const container = document.getElementById('eventsList');
+            if (events.length === 0) {
+                container.innerHTML = '<p style="color: #999; text-align: center;">Belum ada kejadian tercatat</p>';
+                return;
+            }
+
+            container.innerHTML = events.slice().reverse().map(e => `
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #ffc107;">
+                    <strong>${e.tanggal}</strong> - <span class="badge badge-warning">${e.jenis}</span>
+                    <p style="margin: 5px 0;"><strong>Komoditas:</strong> ${e.komoditas || '-'}</p>
+                    <p style="margin: 5px 0;">${e.deskripsi}</p>
+                    <p style="margin: 5px 0; color: #dc3545;"><strong>Dampak:</strong> ${e.dampak}</p>
+                    ${e.gambar.length > 0 ? `<p style="color: #667eea;">📷 ${e.gambar.length} gambar terlampir</p>` : ''}
+                    <button onclick="deleteEvent(${e.id})" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.8em; margin-top: 10px;">Hapus</button>
+                </div>
+            `).join('');
+        }
+
+        function deleteEvent(id) {
+            if (confirm('Hapus kejadian ini?')) {
+                events = events.filter(e => e.id !== id);
+                localStorage.setItem('pasarEvents', JSON.stringify(events));
+                renderEvents();
+                showNotification('Kejadian dihapus!');
+            }
+        }
+
+        // Render riwayat
+        function renderRiwayat() {
+            const tbody = document.getElementById('riwayatTable');
+            if (savedData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 30px; color: #999;">Belum ada data tersimpan</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = savedData.slice().reverse().map(d => {
+                const changeText = d.hargaLama ?
+                    (d.harga > d.hargaLama ? `↗️ +Rp ${(d.harga - d.hargaLama).toLocaleString()}` :
+                        d.harga < d.hargaLama ? `↘️ -Rp ${(d.hargaLama - d.harga).toLocaleString()}` :
+                            '➡️ Sama') : 'Baru';
+
+                const changeClass = d.hargaLama ?
+                    (d.harga > d.hargaLama ? 'style="color: #dc3545;"' :
+                        d.harga < d.hargaLama ? 'style="color: #28a745;"' :
+                            'style="color: #6c757d;"') : 'style="color: #667eea;"';
+
+                return `
+                <tr>
+                    <td>${d.tanggal}</td>
+                    <td><span class="badge badge-${getBadgeClass(d.komoditas)}">${d.komoditas}</span></td>
+                    <td>${d.kualitas}</td>
+                    <td>${d.merk}</td>
+                    <td>${d.pedagang}</td>
+                    <td>${d.hargaLama ? 'Rp ' + d.hargaLama.toLocaleString() : '-'}</td>
+                    <td style="font-weight: bold;">Rp ${d.harga.toLocaleString()}</td>
+                    <td ${changeClass}>${changeText}</td>
+                    <td><button onclick="deleteData(${d.id})" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.8em;">Hapus</button></td>
+                </tr>
+            `}).join('');
+        }
+
+        function getBadgeClass(komoditas) {
+            if (komoditas.includes('BERAS')) return 'beras';
+            if (komoditas.includes('DAGING')) return 'daging';
+            if (komoditas.includes('TELUR')) return 'telur';
+            if (komoditas.includes('CABAI') || komoditas.includes('BAWANG')) return 'sayur';
+            if (komoditas.includes('MINYAK') || komoditas.includes('GULA')) return 'minyak';
+            return 'secondary';
+        }
+
+        function deleteData(id) {
+            if (confirm('Hapus data ini?')) {
+                savedData = savedData.filter(d => d.id !== id);
+                localStorage.setItem('pasarData', JSON.stringify(savedData));
+                renderRiwayat();
+                updateSummary();
+                showNotification('Data dihapus!');
+            }
+        }
+
+        // Update summary
+        function updateSummary() {
+            document.getElementById('totalKomoditas').textContent = savedData.length;
+
+            const uniquePedagang = new Set(savedData.map(d => d.pedagang));
+            document.getElementById('totalPedagang').textContent = uniquePedagang.size;
+
+            const avg = savedData.length > 0
+                ? savedData.reduce((a, b) => a + b.harga, 0) / savedData.length
+                : 0;
+            document.getElementById('avgHarga').textContent = 'Rp ' + Math.round(avg).toLocaleString();
+        }
+
+        // Export functions
+        function exportToExcel() {
+            const wb = XLSX.utils.book_new();
+
+            const data = [
+                ['TAHUN', 'BULAN', 'HARI', 'KODE_0', 'KOMODITAS', 'KODE_1', 'KUALITAS', 'MERK', 'KODE_2', 'PEDAGANG', 'HARGA']
+            ];
+
+            savedData.forEach(d => {
+                data.push([
+                    d.tahun, d.bulan, d.hari, d.kode, d.komoditas,
+                    '', d.kualitas, d.merk, '', d.pedagang, d.harga
+                ]);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            XLSX.utils.book_append_sheet(wb, ws, 'Data Harga');
+
+            const date = new Date().toISOString().split('T')[0];
+            XLSX.writeFile(wb, `Pasar_Kranggan_${date}.xlsx`);
+            showNotification('File Excel berhasil diunduh!');
+        }
+
+        function exportEventsToExcel() {
+            const wb = XLSX.utils.book_new();
+
+            const data = [
+                ['TANGGAL', 'JENIS_KEJADIAN', 'KOMODITAS', 'DESKRIPSI', 'DAMPAK_HARGA', 'JUMLAH_GAMBAR']
+            ];
+
+            events.forEach(e => {
+                data.push([
+                    e.tanggal, e.jenis, e.komoditas, e.deskripsi, e.dampak, e.gambar.length
+                ]);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            XLSX.utils.book_append_sheet(wb, ws, 'Kejadian Khusus');
+
+            XLSX.writeFile(wb, `Kejadian_Pasar_Kranggan_${new Date().toISOString().split('T')[0]}.xlsx`);
+            showNotification('Data kejadian berhasil diunduh!');
+        }
+
+        function exportComparisonExcel() {
+            const wb = XLSX.utils.book_new();
+
+            // Sheet 1: Perbandingan Harga
+            const comparisonData = [
+                ['TANGGAL', 'KOMODITAS', 'KUALITAS', 'PEDAGANG', 'HARGA_KEMARIN', 'HARGA_HARI_INI', 'STATUS', 'SELISIH']
+            ];
+
+            savedData.filter(d => d.hargaLama).forEach(d => {
+                const selisih = d.harga - d.hargaLama;
+                const status = selisih > 0 ? 'NAIK' : selisih < 0 ? 'TURUN' : 'TETAP';
+                comparisonData.push([
+                    d.tanggal, d.komoditas, d.kualitas, d.pedagang,
+                    d.hargaLama, d.harga, status, selisih
+                ]);
+            });
+
+            const ws1 = XLSX.utils.aoa_to_sheet(comparisonData);
+            XLSX.utils.book_append_sheet(wb, ws1, 'Perbandingan Harga');
+
+            // Sheet 2: Ringkasan Perubahan
+            const summary = {};
+            savedData.forEach(d => {
+                if (d.hargaLama) {
+                    const key = d.komoditas;
+                    if (!summary[key]) summary[key] = { naik: 0, turun: 0, tetap: 0 };
+                    const selisih = d.harga - d.hargaLama;
+                    if (selisih > 0) summary[key].naik++;
+                    else if (selisih < 0) summary[key].turun++;
+                    else summary[key].tetap++;
+                }
+            });
+
+            const summaryData = [['KOMODITAS', 'JUMLAH_NAIK', 'JUMLAH_TURUN', 'JUMLAH_TETAP']];
+            Object.entries(summary).forEach(([kom, stat]) => {
+                summaryData.push([kom, stat.naik, stat.turun, stat.tetap]);
+            });
+
+            const ws2 = XLSX.utils.aoa_to_sheet(summaryData);
+            XLSX.utils.book_append_sheet(wb, ws2, 'Ringkasan Perubahan');
+
+            XLSX.writeFile(wb, `Analisis_Perubahan_Harga_${new Date().toISOString().split('T')[0]}.xlsx`);
+            showNotification('File perbandingan berhasil diunduh!');
+        }
+
+        // Utility
+        function showNotification(msg) {
+            const notif = document.getElementById('notification');
+            notif.textContent = msg;
+            notif.style.display = 'block';
+            setTimeout(() => notif.style.display = 'none', 3000);
+        }
+
+        function clearAll() {
+            if (confirm('Yakin ingin menghapus semua data?')) {
+                localStorage.removeItem('pasarData');
+                localStorage.removeItem('pasarEvents');
+                savedData = [];
+                events = [];
+                currentPrices = {};
+                previousPrices = {};
+                priceChanges = {};
+                generateCards();
+                renderRiwayat();
+                renderEvents();
+                updateSummary();
+                showNotification('Semua data dibersihkan!');
+            }
+        }
+    </script>
+</body>
+
+</html>

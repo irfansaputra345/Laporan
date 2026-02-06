@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasar Kranggan - Input Harga Harian</title>
+    <!-- XLSX Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>🏪 Pasar Kranggan</h1>
+            <p class="subtitle">Sistem Input Harga Komoditas Harian</p>
+        </header>
+
+        <!-- Date Selection -->
+        <div class="date-section">
+            <div class="date-header">
+                <span>📅</span> Pilih Tanggal
+            </div>
+            <div class="date-grid">
+                <div class="form-group">
+                    <label>Tahun</label>
+                    <select id="tahun" onchange="loadPreviousPrices()">
+                        <option value="2025">2025</option>
+                        <option value="2026" selected>2026</option>
+                        <option value="2027">2027</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Bulan</label>
+                    <select id="bulan" onchange="loadPreviousPrices()">
+                        <option value="1">Januari</option>
+                        <option value="2" selected>Februari</option>
+                        <option value="3">Maret</option>
+                        <option value="4">April</option>
+                        <option value="5">Mei</option>
+                        <option value="6">Juni</option>
+                        <option value="7">Juli</option>
+                        <option value="8">Agustus</option>
+                        <option value="9">September</option>
+                        <option value="10">Oktober</option>
+                        <option value="11">November</option>
+                        <option value="12">Desember</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Hari</label>
+                    <select id="hari" onchange="loadPreviousPrices()">
+                        <!-- JS will populate ideally, but hardcoding for now as per request -->
+                        <option value="01">1</option>
+                        <option value="02">2</option>
+                        <option value="03">3</option>
+                        <option value="04">4</option>
+                        <option value="05">5</option>
+                        <option value="06">6</option>
+                        <option value="07">7</option>
+                        <option value="08">8</option>
+                        <option value="09">9</option>
+                        <option value="10">10</option>
+                        <option value="11">11</option>
+                        <option value="12">12</option>
+                        <option value="13">13</option>
+                        <option value="14">14</option>
+                        <option value="15">15</option>
+                        <option value="16">16</option>
+                        <option value="17">17</option>
+                        <option value="18">18</option>
+                        <option value="19">19</option>
+                        <option value="20">20</option>
+                        <option value="21">21</option>
+                        <option value="22">22</option>
+                        <option value="23">23</option>
+                        <option value="24">24</option>
+                        <option value="25">25</option>
+                        <option value="26">26</option>
+                        <option value="27">27</option>
+                        <option value="28">28</option>
+                        <option value="29">29</option>
+                        <option value="30">30</option>
+                        <option value="31">31</option>
+                    </select>
+                </div>
+            </div>
+            <div class="highlight-changed">
+                <strong>💡 Tips:</strong> Harga otomatis terisi dari data kemarin.
+                <strong>Hanya ubah harga yang berbeda saja!</strong>
+                Yang tidak diubah akan tetap menggunakan harga sebelumnya.
+            </div>
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <button onclick="loadPreviousPrices()" class="btn btn-primary">🔄 Harga Kemarin</button>
+                <button onclick="showOnlyChanged()" class="btn btn-info">👁️ Hanya Berubah</button>
+                <button onclick="showAll()" class="btn btn-secondary"
+                    style="background: var(--surface); color: var(--text); border: 1px solid var(--border);">📋
+                    Semua</button>
+                <button onclick="clearAll()" class="btn btn-warning">🗑️ Bersihkan</button>
+            </div>
+        </div>
+
+        <!-- Stats Bar -->
+        <div class="stats-bar" id="statsBar" style="display: none;">
+            <div class="stat-item">
+                <div id="statTotal" class="stat-value">0</div>
+                <div class="stat-label">Total Komoditas</div>
+            </div>
+            <div class="stat-item">
+                <div id="statChanged" class="stat-value" style="color: var(--success);">0</div>
+                <div class="stat-label">Akan Diupdate</div>
+            </div>
+            <div class="stat-item">
+                <div id="statSame" class="stat-value" style="color: var(--text-muted);">0</div>
+                <div class="stat-label">Tetap Sama</div>
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="summary-cards">
+            <div class="summary-card">
+                <h3 id="totalKomoditas">0</h3>
+                <p>Total Komoditas</p>
+            </div>
+            <div class="summary-card">
+                <h3 id="totalPedagang">0</h3>
+                <p>Total Pedagang</p>
+            </div>
+            <div class="summary-card">
+                <h3 id="avgHarga">Rp 0</h3>
+                <p>Rata-rata Harga</p>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('input')">📝 Input Harga</button>
+            <button class="tab" onclick="showTab('kejadian')">📸 Kejadian Khusus</button>
+            <button class="tab" onclick="showTab('riwayat')">📊 Riwayat</button>
+        </div>
+
+        <!-- Input Section -->
+        <div id="input" class="section active">
+
+            <div class="filter-section">
+                <span>🔍</span>
+                <div style="flex-grow: 1;">
+                    <label style="display:none;">Filter Komoditas</label>
+                    <select id="filterKomoditas" onchange="filterCards()" style="margin-bottom: 0;">
+                        <option value="">Semua Komoditas</option>
+                        <option value="BERAS">Beras</option>
+                        <option value="DAGING AYAM RAS">Daging Ayam</option>
+                        <option value="DAGING SAPI">Daging Sapi</option>
+                        <option value="TELUR AYAM RAS">Telur Ayam</option>
+                        <option value="BAWANG MERAH">Bawang Merah</option>
+                        <option value="BAWANG PUTIH">Bawang Putih</option>
+                        <option value="CABAI MERAH">Cabai Merah</option>
+                        <option value="CABAI RAWIT">Cabai Rawit</option>
+                        <option value="MINYAK GORENG">Minyak Goreng</option>
+                        <option value="GULA PASIR">Gula Pasir</option>
+                    </select>
+                </div>
+                <button onclick="copyAllFromYesterday()" class="btn btn-info" style="white-space: nowrap;">📋 Salin
+                    Kemarin</button>
+            </div>
+
+            <div
+                style="background: var(--surface); padding: 1.5rem; border-radius: 16px; margin-bottom: 2rem; border: 1px solid var(--border);">
+                <h4 style="margin-bottom: 1rem; font-size: 1.1rem;">📊 Ringkasan Perubahan:</h4>
+                <div id="changeSummary" style="font-size: 0.95rem;">
+                    <p>Belum ada perubahan harga. Semua akan menggunakan data sebelumnya.</p>
+                </div>
+            </div>
+
+            <div id="priceCards" class="price-grid">
+                <!-- Cards will be generated here -->
+            </div>
+
+            <div style="text-align: center; margin-top: 2rem;">
+                <button onclick="saveAllPrices()" class="btn btn-success"
+                    style="font-size: 1.2rem; padding: 1rem 3rem;">
+                    📥 Simpan & Download Excel
+                </button>
+            </div>
+        </div>
+
+        <!-- Kejadian Section -->
+        <div id="kejadian" class="section">
+            <div class="event-wrapper">
+                <h3 class="section-title" style="color: var(--warning);">📸 Catatan Kejadian Khusus</h3>
+                <div class="form-group">
+                    <label>Jenis Kejadian</label>
+                    <select id="jenisKejadian">
+                        <option value="Kenaikan Harga Drastis">Kenaikan Harga Drastis</option>
+                        <option value="Penurunan Harga Drastis">Penurunan Harga Drastis</option>
+                        <option value="Kelangkaan Barang">Kelangkaan Barang</option>
+                        <option value="Barang Melimpah">Barang Melimpah</option>
+                        <option value="Cuaca Ekstrem">Cuaca Ekstrem</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Komoditas Terkait</label>
+                    <select id="komoditasKejadian">
+                        <option value="">Pilih Komoditas</option>
+                        <option>Beras</option>
+                        <option>Daging Ayam</option>
+                        <option>Daging Sapi</option>
+                        <option>Telur Ayam</option>
+                        <option>Bawang Merah</option>
+                        <option>Bawang Putih</option>
+                        <option>Cabai Merah</option>
+                        <option>Cabai Rawit</option>
+                        <option>Minyak Goreng</option>
+                        <option>Gula Pasir</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Deskripsi Kejadian</label>
+                    <textarea id="deskripsiKejadian" rows="4"
+                        placeholder="Jelaskan kejadian yang terjadi..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Dampak ke Harga</label>
+                    <input type="text" id="dampakHarga" placeholder="Contoh: Naik 20%, Turun Rp 5.000, dll">
+                </div>
+
+                <div class="image-upload" onclick="document.getElementById('imageInput').click()"
+                    style="margin-top: 2rem;">
+                    <span style="font-size: 2rem;">📷</span>
+                    <h3>Upload Bukti Gambar</h3>
+                    <p>Klik di sini untuk memilih gambar</p>
+                    <input type="file" id="imageInput" accept="image/*" multiple style="display: none;"
+                        onchange="handleImages(event)">
+                </div>
+                <div id="imagePreview" class="image-preview"></div>
+
+                <div style="margin-top: 2rem; text-align: right;">
+                    <button onclick="saveEvent()" class="btn btn-primary">Simpan Kejadian</button>
+                </div>
+            </div>
+
+            <h3 style="margin-bottom: 1.5rem;">📋 Daftar Kejadian Hari Ini</h3>
+            <div id="eventsList"></div>
+
+            <div style="text-align: center; margin-top: 2rem;">
+                <button onclick="exportEventsToExcel()" class="btn btn-info">📥 Download Laporan Kejadian
+                    (Excel)</button>
+            </div>
+        </div>
+
+        <!-- Riwayat Section -->
+        <div id="riwayat" class="section">
+            <h2 class="section-title">📊 Riwayat Input Harga</h2>
+
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>Komoditas</th>
+                            <th>Kualitas</th>
+                            <th>Merk</th>
+                            <th>Pedagang</th>
+                            <th>Harga Lama</th>
+                            <th>Harga Baru</th>
+                            <th>Perubahan</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="riwayatTable">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top: 30px; display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                <button onclick="exportToExcel()" class="btn btn-success">📥 Download Harga (Excel)</button>
+                <button onclick="exportComparisonExcel()" class="btn btn-warning">📥 Download Analisis Harga</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <!-- Firebase Config & Initialization -->
+    <script src="firebase-config.js"></script>
+
+    <!-- App Logic -->
+    <script src="script.js"></script>
+</body>
+
+</html>
